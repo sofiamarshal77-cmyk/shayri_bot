@@ -35,7 +35,7 @@ Use 2–4 lines. Avoid robotic tone.
     messages: [{ role: "user", content: prompt }],
   });
 
-  return response.choices[0].message.content.trim();
+  return response.choices?.[0]?.message?.content?.trim() || "Sorry, could not generate shayari.";
 }
 
 // ------------------------------------------------------
