@@ -2,26 +2,29 @@ import express from "express";
 import bodyParser from "body-parser";
 import dotenv from "dotenv";
 import twilio from "twilio";
-import { OpenAI } from "openai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 dotenv.config();
 
 const app = express();
 app.use(bodyParser.urlencoded({ extended: false }));
 
-// Twilio client
+// ------------------------------------------------------
+// Twilio Client
+// ------------------------------------------------------
 const client = twilio(
   process.env.TWILIO_ACCOUNT_SID,
   process.env.TWILIO_AUTH_TOKEN
 );
 
-// OpenAI client
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+// ------------------------------------------------------
+// Gemini Client
+// ------------------------------------------------------
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const model = genAI.getGenerativeModel({ model: "gemini-pro" });
 
 // ------------------------------------------------------
-// AI Shayari Generator
+// AI Shayari Generator (Gemini)
 // ------------------------------------------------------
 async function generateShayari(language, type) {
   const prompt = `
@@ -30,12 +33,14 @@ Make it poetic, romantic, emotional and beautiful.
 Use 2–4 lines. Avoid robotic tone.
 `;
 
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o-mini",
-    messages: [{ role: "user", content: prompt }],
-  });
-
-  return response.choices?.[0]?.message?.content?.trim() || "Sorry, could not generate shayari.";
+  try {
+    const result = await model.generateContent(prompt);
+    const response = await result.response.text();
+    return response?.trim() || "Sorry, could not generate shayari.";
+  } catch (err) {
+    console.error("Gemini Error:", err);
+    return "Error generating shayari.";
+  }
 }
 
 // ------------------------------------------------------
